@@ -8,6 +8,14 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 === [Unreleased]
 
+==== Changed
+
+* Version 0.1.2. `Causals`, `Cliodynamics`, `ZeroProb`, `HTTP`, `JSON3`,
+  `VideoIO`, `DSP` and `Wavelets` are no longer dependencies: they were
+  imported but never called. No export or result changed.
+* Added compat bounds for the standard libraries, and a README quick start
+  that runs.
+
 ==== Fixed
 
 * The package could not be loaded at all. `src/intelligence/string_board.jl`

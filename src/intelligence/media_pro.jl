@@ -2,9 +2,6 @@
 module MediaPro
 
 using Images
-using VideoIO
-using DSP
-using Wavelets
 using ..Types
 
 export isolate_signal, denoise_audio, enhance_clarity

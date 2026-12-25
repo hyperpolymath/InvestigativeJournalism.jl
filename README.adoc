@@ -38,18 +38,17 @@ gaps or contradictions in narratives.
 ----
 using InvestigativeJournalism
 
-# Ingest a source document
-doc = ingest_source("docs/leaked_contract.pdf")
+# Ingest a source document (its SHA-256 is recorded for provenance)
+path = joinpath(mktempdir(), "memo.txt")
+write(path, "The 2025 revenue figures were restated.")
+doc = ingest_source(path, :leak, title="Internal memo")
 
-# Extract claims and link to entities
-claims = extract_claims(doc)
-link_entities!(claims)
+# Record a claim and link it to the evidence
+claim = extract_claim("2025 revenue was restated", doc.id, topic="Finance")
+link_evidence(claim.id, doc.id, type=:supports, confidence=0.9, notes="Internal memo")
 
-# Build a corroboration matrix
-matrix = corroborate(claims, all_docs())
-
-# Generate a publication-ready evidence pack
-pack = generate_publication_pack(story_draft)
+# List all evidence for the claim (a DataFrame)
+report = corroboration_report(claim.id)
 ----
 
 == Suggested Tech Stack
