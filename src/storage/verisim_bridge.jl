@@ -2,8 +2,6 @@
 module VeriSimBridge
 
 using ..Types
-using JSON3
-using HTTP
 
 export register_investigation_hexad, vql_query
 

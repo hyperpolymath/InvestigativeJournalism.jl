@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 module SystemicForensics
 
-using Cliodynamics
-using Causals
-using ZeroProb
 using ..Types
 
 export model_instability_context, test_causal_pathway, assess_black_swan
