@@ -17,3 +17,7 @@ permissions:
 jobs:
   hypatia:
     uses: metadatastician/standards/.github/workflows/hypatia-scan-reusable.yml@4fb583bb942612809c1db3b050d90b1aec7dff19
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
