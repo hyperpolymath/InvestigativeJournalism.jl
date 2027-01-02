@@ -42,7 +42,7 @@ on:
 
 permissions:
   contents: write        # needed to enable auto-merge
-  pull-requests: write   # needed to approve
+  pull-requests: write   # needed to enable auto-merge; no approval is submitted
   # NB: keep narrow — do NOT add secrets: read or id-token: write here.
 
 jobs:
@@ -66,7 +66,7 @@ jobs:
       #   alert-state      → AUTO_DISMISSED | DISMISSED | FIXED | OPEN
       #   ghsa-id          → GHSA-... if this is a security PR
       # --- Policy -------------------------------------------------------------
-      # AUTO-APPROVE + AUTO-MERGE when:
+      # ENABLE AUTO-MERGE (human review still required) when:
       #   1. This is a SECURITY update (ghsa-id present), AND
       #   2. Update is patch or minor, AND
       #   3. Severity ≤ moderate (Dependabot doesn't expose severity
@@ -108,22 +108,38 @@ jobs:
           echo "update_type=$UPDATE_TYPE" >> "$GITHUB_OUTPUT"
           echo "ghsa=$GHSA_ID" >> "$GITHUB_OUTPUT"
 
-      - name: Approve PR (if policy allows)
-        if: steps.policy.outputs.action == 'automerge'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-        run: |
-          gh pr review --approve "$PR_URL" \
-            --body "Auto-approving Dependabot security update (${{ steps.policy.outputs.ghsa }}, ${{ steps.policy.outputs.update_type }}). Policy: low/moderate security patches/minors only."
-
       - name: Enable auto-merge (if policy allows)
         if: steps.policy.outputs.action == 'automerge'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
-          gh pr merge --auto --squash "$PR_URL"
+          # Dependabot-triggered pull_request runs receive a read-only
+          # GITHUB_TOKEN, and some repositories disable auto-merge, so
+          # enabling it can be denied by policy. That denial is not a code
+          # failure and must not be masked silently either: warn loudly,
+          # record that a human must enable auto-merge or merge manually,
+          # and let the job succeed. Any other error still fails.
+          if out="$(gh pr merge --auto --squash "$PR_URL" 2>&1)"; then
+            echo "$out"
+            echo "result=enabled" >> "$GITHUB_OUTPUT"
+          elif printf '%s' "$out" | grep -qiE 'Resource not accessible by integration|enablePullRequestAutoMerge|not permitted|auto-merge is not allowed|Auto merge is not allowed'; then
+            echo "::warning title=Auto-merge not enabled::GitHub denied enabling auto-merge (read-only Dependabot token or repository policy). A human must enable auto-merge or merge this PR manually; required checks and review still apply."
+            echo "$out"
+            echo "result=human_required" >> "$GITHUB_OUTPUT"
+            {
+              echo "## ⚠️ Auto-merge not enabled — human action required"
+              echo ""
+              echo "GitHub denied \`gh pr merge --auto\` for this Dependabot PR."
+              echo "A human must enable auto-merge or merge manually."
+              echo "This workflow does not approve the PR and does not bypass"
+              echo "required checks or required human review."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$out" >&2
+            echo "result=failed" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
 
       - name: Write decision to step summary
         env:
